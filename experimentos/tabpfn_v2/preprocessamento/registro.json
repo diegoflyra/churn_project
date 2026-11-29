@@ -1,7 +1,7 @@
 {
  "modelo": "tabpfn_v2",
  "responsavel": "Gabriel A",
- "atual": "v1_3dobras_sem_agregadas",
+ "atual": "v4_5dobras_sem_over_sem_scaler_te",
  "assinatura_teste": "e90ba6fab761f037",
  "versoes": [
   {
@@ -21,8 +21,8 @@
   {
    "id": "v1_3dobras_sem_agregadas",
    "parte_de": "v0",
-   "mudanca": "Validacao em 3 dobras estratificadas (50% treino / 25% val) sem variaveis agregadas",
-   "motivo": "No Bloco 0, as 26 variaveis originais (0a) superaram a inclusao das agregadas (0b) por Occam (KS 0.5009 vs 0.5005); campeao atingiu KS 0.5244",
+   "mudanca": "Fase 1: validacao em 3 dobras (50% treino / 25% val) sem variaveis agregadas",
+   "motivo": "No Bloco 0, as 26 variaveis originais (0a) superaram a inclusao das agregadas (0b) por Occam (KS 0.5009 vs 0.5005)",
    "altera": {
     "divisao_validacao": "3 dobras estratificadas (50% treino / 25% val)",
     "variaveis_criadas": false
@@ -30,25 +30,82 @@
    "codigo": "experimentos/tabpfn_v2/tabpfn_v2.ipynb",
    "validacao": {
     "protocolo": "3 dobras estratificadas (50% treino / 25% val)",
-    "ks": 0.5244
+    "ks": 0.5289
    },
    "decisao": "aceita"
   },
   {
-   "id": "v2_com_agregadas",
-   "parte_de": "v1_3dobras_sem_agregadas",
-   "mudanca": "Inclui total_addons e PaymentMethod_Automatic (Bloco 0b)",
-   "motivo": "Testar ganho das variaveis agregadas do pipeline base no TabPFN v2",
+   "id": "v2_5dobras_sem_over",
+   "parte_de": "v0",
+   "mudanca": "Fase 2: remove RandomOverSampler e variaveis agregadas nas 5 dobras oficiais",
+   "motivo": "Duplicatas do ROS saturavam a atencao in-context do TabPFN v2; sem ROS, KS subiu de 0.5256 para 0.5507 e MSE caiu de 0.1502 para 0.1335",
    "altera": {
-    "variaveis_criadas": true
+    "divisao_validacao": "5 dobras oficiais",
+    "variaveis_criadas": false,
+    "oversampling": false
    },
    "codigo": "experimentos/tabpfn_v2/tabpfn_v2.ipynb",
    "validacao": {
-    "protocolo": "3 dobras estratificadas (50% treino / 25% val)",
-    "ks": 0.5005,
-    "delta": -0.0004
+    "protocolo": "5 dobras oficiais",
+    "ks": 0.5507,
+    "delta": 0.0251
+   },
+   "decisao": "aceita"
+  },
+  {
+   "id": "v3_sem_scaler",
+   "parte_de": "v2_5dobras_sem_over",
+   "mudanca": "Remove StandardScaler externo mantendo One-Hot Encoding",
+   "motivo": "TabPFN v2 faz normalizacao interna; melhorou AUROC (0.8495), MSE (0.1334), CE (0.4130) e estabilidade",
+   "altera": {
+    "scaler": false
+   },
+   "codigo": "experimentos/tabpfn_v2/tabpfn_v2.ipynb",
+   "validacao": {
+    "protocolo": "5 dobras oficiais",
+    "ks": 0.5509,
+    "delta": 0.0002
+   },
+   "decisao": "aceita"
+  },
+  {
+   "id": "v3b_cat_nativas",
+   "parte_de": "v3_sem_scaler",
+   "mudanca": "Substitui One-Hot Encoding por categoricas nativas com categorical_features_indices",
+   "motivo": "Testar representacao categorica nativa do TabPFN v2",
+   "altera": {
+    "extras": [
+     "categoricas_nativas"
+    ]
+   },
+   "codigo": "experimentos/tabpfn_v2/tabpfn_v2.ipynb",
+   "validacao": {
+    "protocolo": "5 dobras oficiais",
+    "ks": 0.5460,
+    "delta": -0.0049
    },
    "decisao": "rejeitada"
+  },
+  {
+   "id": "v4_5dobras_sem_over_sem_scaler_te",
+   "parte_de": "v3_sem_scaler",
+   "mudanca": "Adiciona Target Encoding out-of-fold (TE_GRUPOS de comum.py, m=20)",
+   "motivo": "Maior KS OOF global (0.5444) mantendo calibracao excelente (MSE 0.1339, CE 0.4146); Optuna sobre essa base atingiu KS Val 0.5560",
+   "altera": {
+    "extras": [
+     "te_contrato_pag_net",
+     "te_tenure_contrato",
+     "te_net_protecao",
+     "te_preco_contrato"
+    ]
+   },
+   "codigo": "experimentos/tabpfn_v2/tabpfn_v2.ipynb",
+   "validacao": {
+    "protocolo": "5 dobras oficiais",
+    "ks": 0.5536,
+    "delta": 0.0027
+   },
+   "decisao": "aceita"
   }
  ]
 }
