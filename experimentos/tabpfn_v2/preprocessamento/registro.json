@@ -1,7 +1,7 @@
 {
  "modelo": "tabpfn_v2",
  "responsavel": "Gabriel A",
- "atual": "v0",
+ "atual": "v1_3dobras_sem_agregadas",
  "assinatura_teste": "e90ba6fab761f037",
  "versoes": [
   {
@@ -17,6 +17,38 @@
    },
    "codigo": "if702-preprocessamento.ipynb e comum.py",
    "decisao": "base"
+  },
+  {
+   "id": "v1_3dobras_sem_agregadas",
+   "parte_de": "v0",
+   "mudanca": "Validacao em 3 dobras estratificadas (50% treino / 25% val) sem variaveis agregadas",
+   "motivo": "No Bloco 0, as 26 variaveis originais (0a) superaram a inclusao das agregadas (0b) por Occam (KS 0.5009 vs 0.5005); campeao atingiu KS 0.5244",
+   "altera": {
+    "divisao_validacao": "3 dobras estratificadas (50% treino / 25% val)",
+    "variaveis_criadas": false
+   },
+   "codigo": "experimentos/tabpfn_v2/tabpfn_v2.ipynb",
+   "validacao": {
+    "protocolo": "3 dobras estratificadas (50% treino / 25% val)",
+    "ks": 0.5244
+   },
+   "decisao": "aceita"
+  },
+  {
+   "id": "v2_com_agregadas",
+   "parte_de": "v1_3dobras_sem_agregadas",
+   "mudanca": "Inclui total_addons e PaymentMethod_Automatic (Bloco 0b)",
+   "motivo": "Testar ganho das variaveis agregadas do pipeline base no TabPFN v2",
+   "altera": {
+    "variaveis_criadas": true
+   },
+   "codigo": "experimentos/tabpfn_v2/tabpfn_v2.ipynb",
+   "validacao": {
+    "protocolo": "3 dobras estratificadas (50% treino / 25% val)",
+    "ks": 0.5005,
+    "delta": -0.0004
+   },
+   "decisao": "rejeitada"
   }
  ]
 }
