@@ -14,7 +14,7 @@ As regras estao em `docs/estrutura_preprocessamento.md`.
 | mlp | f4_tenure_1 | 5 dobras oficiais | sim | sim | sim | cliente_novo, delta_preco, tenure_1 | e90ba6fab761f037 |
 | stab | v0 | 5 dobras oficiais | sim | sim | sim | - | e90ba6fab761f037 |
 | tabkan | v0 | 5 dobras oficiais | sim | sim | sim | - | e90ba6fab761f037 |
-| tabpfn_v2 | v0 | 5 dobras oficiais | sim | sim | sim | - | e90ba6fab761f037 |
+| tabpfn_v2 | v1_3dobras_sem_agregadas | 3 dobras estratificadas (50% treino / 25% val) | nao | sim | sim | - | e90ba6fab761f037 |
 
 ## Evolucao por modelo
 
@@ -99,4 +99,6 @@ So compare numeros de KS com o mesmo protocolo. O teste nao aparece aqui: ele fi
 | Versao | Parte de | Mudanca | KS | Delta | Ganhou | Regua | Decisao | Protocolo |
 |---|---|---|---|---|---|---|---|---|
 | v0 | - | Pre-processamento base do grupo | - | - | - | - | base | - |
+| v1_3dobras_sem_agregadas | v0 | Validacao em 3 dobras estratificadas (50% treino / 25% val) sem variaveis agregadas | 0.5244 | - | - | - | aceita | 3 dobras estratificadas (50% treino / 25% val) |
+| v2_com_agregadas | v1_3dobras_sem_agregadas | Inclui total_addons e PaymentMethod_Automatic (Bloco 0b) | 0.5005 | -0.0004 | - | - | rejeitada | 3 dobras estratificadas (50% treino / 25% val) |
 
