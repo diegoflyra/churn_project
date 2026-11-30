@@ -15,9 +15,9 @@
   "data": "2026-11-30 08:39"
  },
  "mitra": {
-  "rotulo": "final",
-  "motivo": "melhor trial do Optuna; nenhuma variante de dados ganhou dele",
-  "data": "2026-11-16 05:11"
+  "rotulo": "minerado",
+  "motivo": "Experimento do dataset minerado: maior KS do placar entre a configuracao adotada (0.5519) e a mesma com as 8 features minerados (0.5519); veredito pareado: empatou (+0.0035)",
+  "data": "2026-11-30 08:50"
  },
  "gradient_boosting": {
   "rotulo": "minerado",

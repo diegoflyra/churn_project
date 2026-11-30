@@ -20,5 +20,16 @@
   "adotado": "minerado",
   "ks_teste": 0.538217899115999,
   "min": 2.8770278771718343
+ },
+ {
+  "modelo": "mitra",
+  "adotado_antes": "final",
+  "ks_antes": 0.5518621254129564,
+  "ks_minerado": 0.5518920784001313,
+  "veredito": "empatou",
+  "delta": 0.003470373692957107,
+  "adotado": "minerado",
+  "ks_teste": 0.5546402602689402,
+  "min": 11.30010548432668
  }
 ]
