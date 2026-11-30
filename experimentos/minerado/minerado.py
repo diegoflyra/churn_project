@@ -149,6 +149,62 @@ def _jefferson(nome, pasta_resultados):
     return Spec(nome, "adotado", cfg, medir, prever_teste)
 
 
+# ------------------------------------------------ TabPFN v2 (Gabriel A) ------------------------------------------------
+# O campeao da fase 3 do notebook dele (A3_B4_AvgBefore_T0.95), copiado da celula que o define. Os dados dele: one-hot sem
+# as variaveis agregadas do grupo (total_addons, PaymentMethod_Automatic), sem scaler, sem oversampling e com os 4 target
+# encodings fora da dobra (os mesmos TE_GRUPOS do comum.py, m=20, 5 partes). Uma semente por divisao, como no placar dele.
+TABPFN_ADOTADO = dict(
+    model=dict(n_estimators=8, softmax_temperature=0.95, balance_probabilities=False, average_before_softmax=True,
+               inference_config=dict(POLYNOMIAL_FEATURES=25, SUBSAMPLE_SAMPLES=3500, OUTLIER_REMOVAL_STD=4.0,
+                                     FINGERPRINT_FEATURE=True, FEATURE_SHIFT_METHOD="shuffle")),
+    te=["te_contrato_pag_net", "te_tenure_contrato", "te_net_protecao", "te_preco_contrato"], features=[])
+SEM_AGREGADAS = ("total_addons", "PaymentMethod_Automatic")
+
+
+def _tabpfn():
+    import copy, gc
+
+    def criar(model_cfg, semente):
+        import torch
+        from tabpfn import TabPFNClassifier
+        cfg = dict(copy.deepcopy(model_cfg), random_state=int(semente), device="cuda" if torch.cuda.is_available() else "cpu")
+        try:
+            from tabpfn.constants import ModelVersion
+            if hasattr(TabPFNClassifier, "create_default_for_version"):
+                return TabPFNClassifier.create_default_for_version(ModelVersion.V2, **cfg)
+        except ImportError:
+            pass
+        return TabPFNClassifier(**cfg)
+
+    def ajustar(c, X_tr, y_tr, X_av, semente):
+        X_tr, X_av = (X.drop(columns=[k for k in SEM_AGREGADAS if k in X.columns]) for X in (X_tr, X_av))
+        if c["features"]:
+            X_tr, X_av = comum.adicionar_features(X_tr, c["features"]), comum.adicionar_features(X_av, c["features"])
+        if c["te"]:
+            X_tr, X_av = comum.codificar_alvo(X_tr, y_tr, X_av, tuple(c["te"]))
+        clf = criar(c["model"], semente)
+        clf.fit(X_tr, np.asarray(y_tr))
+        p = np.concatenate([clf.predict_proba(X_av.iloc[i:i + 256])[:, 1] for i in range(0, len(X_av), 256)]).astype(float)
+        del clf
+        gc.collect()
+        try:
+            import torch
+            torch.cuda.empty_cache()
+        except Exception:
+            pass
+        return p
+
+    def medir(c):                      # sem parada: o TabPFN nao treina, o contexto e a dobra de treino inteira
+        X_tr, _, y_tr, _ = dados()
+        return comum.medir_placar(X_tr, y_tr, lambda X, y, X_val, ajuste, parada, semente: ajustar(c, X, y, X_val, semente))
+
+    def prever_teste(c, _linha, n):
+        X_tr, X_te, y_tr, _ = dados()
+        return [ajustar(c, X_tr, y_tr, X_te, 42 + 1000 * s).tolist() for s in range(n)]
+
+    return Spec("tabpfn_v2", "adotado", copy.deepcopy(TABPFN_ADOTADO), medir, prever_teste)
+
+
 def modo_rapido():
     """So para validar o notebook: o placar com uma semente (5 divisoes). Use numa pasta vazia; os numeros nao valem."""
     import functools
@@ -167,7 +223,8 @@ def specs(nomes, pasta_resultados=None, threads=1):
            "mitra": lambda: _mitra(adotada("mitra")),
            "kan": lambda: _kan(pasta_resultados),
            "stab": lambda: _jefferson("stab", pasta_resultados),
-           "tabkan": lambda: _jefferson("tabkan", pasta_resultados)}
+           "tabkan": lambda: _jefferson("tabkan", pasta_resultados),
+           "tabpfn_v2": _tabpfn}
     return {n: fab[n]() for n in nomes}
 
 

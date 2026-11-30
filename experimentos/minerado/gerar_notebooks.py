@@ -8,13 +8,17 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 
 GRUPOS = {
     "minerado_arvores_mitra": dict(
-        modelos=["xgboost", "gradient_boosting", "mitra"], mitra=True,
+        modelos=["xgboost", "gradient_boosting", "mitra"], mitra=True, tabpfn=False,
         titulo="XGBoost, Gradient Boosting e Mitra",
         custo="XGBoost ~6 min e Gradient Boosting ~2 min (CPU); Mitra ~7 min por linha na T4. Os três já têm a linha adotada no placar, então só a minerada é medida, mais o teste da versão adotada que ainda não o tiver (o Mitra nunca abriu o teste)."),
     "minerado_redes": dict(
-        modelos=["kan", "stab", "tabkan"], mitra=False,
+        modelos=["kan", "stab", "tabkan"], mitra=False, tabpfn=False,
         titulo="KAN, STab e TabKAN",
         custo="Nenhum dos três tem linha no placar comum: cada um mede a configuração adotada e a minerada (15 divisões cada), e o teste da que for adotada. Estimativa: menos de 2 h na T4."),
+    "minerado_tabpfn": dict(
+        modelos=["tabpfn_v2"], mitra=False, tabpfn=True,
+        titulo="TabPFN v2",
+        custo="O TabPFN não treina: cada divisão é um ajuste de contexto (~20 s na T4). A configuração adotada (`A3_B4_AvgBefore_T0.95`, da fase 3 do notebook do Gabriel A) e a minerada vão ao placar, e o teste da que for adotada. Estimativa: menos de 30 min. Precisa do pacote `tabpfn`, instalado na primeira célula; o `HF_TOKEN` nos Secrets ajuda no download dos pesos."),
 }
 
 
@@ -106,6 +110,8 @@ else:
     subprocess.run(["git", "-C", str(REPO_DIR), "remote", "set-url", "origin", REPO_URL])  # o token não fica salvo no clone
 os.chdir(REPO_DIR)
 print(subprocess.run(["git", "log", "-1", "--oneline"], capture_output=True, text=True).stdout.strip())
+if not (REPO_DIR / "experimentos" / "minerado" / "minerado.py").is_file():
+    raise RuntimeError(f"A branch {BRANCH} no GitHub ainda não tem experimentos/minerado/: faça o push do commit e rode de novo.")
 
 # Instala só o que falta: o Kaggle já traz versões compatíveis com a GPU dele
 IMPORTS = {"imbalanced-learn": "imblearn", "scikit-learn": "sklearn", "pykan==0.2.8": "kan"}
@@ -122,6 +128,16 @@ sys.path.insert(0, str(REPO_DIR / "experimentos" / "mitra"))
 import instalar
 novos = instalar.instalar(permitir_trocar_torch=False)
 print("Mitra:", "instalado agora" if novos else "já instalado")
+"""
+    if g["tabpfn"]:
+        clone += """
+# TabPFN v2: o pacote e os pesos (Hugging Face). O token so acelera o download e nunca fica no notebook
+if importlib.util.find_spec("tabpfn") is None:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "tabpfn"])
+if _secret("HF_TOKEN"):
+    os.environ["HF_TOKEN"] = _secret("HF_TOKEN")
+import tabpfn
+print("tabpfn", getattr(tabpfn, "__version__", "?"))
 """
     pasta = f"""
 sys.path[:0] = [str(REPO_DIR), str(REPO_DIR / "experimentos" / "minerado")]
