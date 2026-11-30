@@ -1,0 +1,13 @@
+[
+ {
+  "modelo": "tabpfn_v2",
+  "adotado_antes": "adotado",
+  "ks_antes": 0.5510194934634529,
+  "ks_minerado": 0.5552968219609816,
+  "veredito": "empatou",
+  "delta": 0.0009647484447842247,
+  "adotado": "minerado",
+  "ks_teste": 0.5476370929574481,
+  "min": 34.11785569190979
+ }
+]
