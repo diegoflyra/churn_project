@@ -1,0 +1,27 @@
+{
+ "mlp": {
+  "rotulo": "m7_triagem",
+  "motivo": "Maior KS do placar entre as 61 versoes das fases 1-7 (0.5536); fase 7: o MLP adotado na fase 6 (s6_rmsprop_ks_p50) com as cinco features da analise de erro do FT (p_cinco). Contra s6_rmsprop_ks_p50 empata (-0.0007 no veredito pareado); ganha do trial 0 (+0.0171)",
+  "data": "2026-11-20 23:18"
+ },
+ "ft_transformer": {
+  "rotulo": "f7_triagem",
+  "motivo": "Maior KS do placar entre as versoes do FT nas fases 1-7 (0.5573); fase 7: o5_top3 com as cinco features da analise de erro (p_cinco). Contra o5_top3 e o5_top1_3redes empata. Exportado para o Hugging Face (5 sementes)",
+  "data": "2026-11-20 23:18"
+ },
+ "xgboost": {
+  "rotulo": "final",
+  "motivo": "melhor trial do Optuna; nenhuma variante de dados ganhou dele no placar",
+  "data": "2026-11-17 19:13"
+ },
+ "mitra": {
+  "rotulo": "final",
+  "motivo": "melhor trial do Optuna; nenhuma variante de dados ganhou dele",
+  "data": "2026-11-16 05:11"
+ },
+ "gradient_boosting": {
+  "rotulo": "final",
+  "motivo": "melhor trial do Optuna; nenhuma variante de dados ganhou dele no placar",
+  "data": "2026-11-18 14:27"
+ }
+}
