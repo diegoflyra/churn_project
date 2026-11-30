@@ -14,10 +14,14 @@ O pré-processamento base está no notebook `if702-preprocessamento.ipynb`, e ca
 │   ├── placar.jsonl, PLACAR.md, placar_oof/, escolhidos.json   o placar comum (docs/pre-proposta.md)
 │   ├── processamentos_comuns.json   features testadas em outros modelos (docs/GUIA_DADOS.md)
 │   └── <modelo>/       arquivos de trabalho de cada modelo (execuções, intermediários, tabelas dos slides)
+├── tests/          testes do comum.py (pytest)
 └── experimentos/
     ├── stab/       stab.ipynb, modelo.py, avaliar.py
     ├── tabkan/     tabkan.ipynb, modelo.py, avaliar.py
-    └── kan/, mlp/, mitra/, tabpfn_v2/, gradient_boosting/
+    ├── xgboost/    xgboost.ipynb, modelo.py, test_modelo.py: a referência do placar (linha xgboost/final)
+    ├── gradient_boosting/   gradient_boosting.ipynb, modelo.py, test_gradient_boosting.py: o GradientBoostingClassifier do scikit-learn
+    ├── mitra/      mitra.ipynb (Kaggle, GPU), modelo.py, instalar.py, test_mitra.py
+    └── kan/, mlp/, tabpfn_v2/
 ```
 
 Em cada pasta, `modelo.py` tem o modelo, o treino e o espaço de busca, e `avaliar.py` tem só o que é específico daquele modelo na avaliação. Para rodar, a partir de qualquer diretório:
@@ -109,3 +113,38 @@ if torch.cuda.is_available():
 ```
 
 O dispositivo é selecionado automaticamente ao importar `modelo.py`; o esperado com GPU ativa é `cuda`. Execute as fases em ordem, sempre com o mesmo `CHURN_RESULTADOS`, pois cada fase lê o JSON salvo pela anterior. No Colab, o Drive mantém esses arquivos entre sessões. No Kaggle, ao terminar cada fase, salve uma versão com seus outputs e, na sessão seguinte, copie a pasta `resultados` do output anterior para `/kaggle/working/resultados` antes de executar a próxima. A fase 5 revela o teste apenas depois de congelar e registrar a configuração. `MODO_RAPIDO=True` serve apenas para verificar o fluxo; use `False` para as medições completas.
+
+## XGBoost, Gradient Boosting e Mitra
+
+Os três usam o placar comum e buscam do mesmo jeito: `comum.estudo_placar` roda o Optuna nas 5 dobras oficiais com o procedimento do placar em cada dobra, e o melhor trial é medido de novo no placar.
+
+O XGBoost roda na CPU, localmente:
+
+```
+jupyter nbconvert --to notebook --execute --inplace experimentos/xgboost/xgboost.ipynb
+```
+
+Ele grava a linha `("xgboost", "final")` em `resultados/placar.jsonl`, que entra como `vs_xgboost` nas linhas dos outros modelos.
+
+O Gradient Boosting do scikit-learn também roda na CPU, no mesmo fluxo, com os parâmetros do slide 28:
+
+```
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 experimentos/gradient_boosting/gradient_boosting.ipynb
+```
+
+O scikit-learn treina uma árvore de cada vez, num núcleo só, e por isso as dobras rodam em paralelo, em threads (`THREADS` no notebook).
+O resultado não depende do número de threads.
+
+O Mitra precisa de GPU e roda no Kaggle, no mesmo fluxo do MLP; o passo a passo está na primeira célula de `experimentos/mitra/mitra.ipynb`.
+A T4 do Kaggle não tem `bfloat16`, que o AutoGluon fixa, e `experimentos/mitra/modelo.py` troca a precisão.
+A busca do Mitra é só de contexto: medido na T4, o fine-tuning custou seis vezes mais por dobra e não melhorou o KS (os números estão no notebook).
+`experimentos/mitra/instalar.py` instala o `autogluon.tabular` 1.6.3 sem trocar o torch do Kaggle.
+Para trazer as linhas do Mitra para o placar do repositório: `comum.importar_placar(<pasta da execução>, "resultados", ["mitra"])`.
+Depois, `comum.completar_vs_xgboost("resultados", y_train)` preenche o `vs_xgboost` das linhas que não o tinham, como as trazidas do Kaggle e as medidas antes da linha do XGBoost.
+
+Os testes rodam sem a base e sem GPU (o Mitra é substituído por um classificador falso):
+
+```
+python -m pytest
+ruff check
+```

@@ -8,5 +8,20 @@
   "rotulo": "f7_triagem",
   "motivo": "Maior KS do placar entre as versoes do FT nas fases 1-7 (0.5573); fase 7: o5_top3 com as cinco features da analise de erro (p_cinco). Contra o5_top3 e o5_top1_3redes empata. Exportado para o Hugging Face (5 sementes)",
   "data": "2026-11-20 23:18"
+ },
+ "xgboost": {
+  "rotulo": "final",
+  "motivo": "melhor trial do Optuna; nenhuma variante de dados ganhou dele no placar",
+  "data": "2026-11-17 19:13"
+ },
+ "mitra": {
+  "rotulo": "final",
+  "motivo": "melhor trial do Optuna; nenhuma variante de dados ganhou dele",
+  "data": "2026-11-16 05:11"
+ },
+ "gradient_boosting": {
+  "rotulo": "final",
+  "motivo": "melhor trial do Optuna; nenhuma variante de dados ganhou dele no placar",
+  "data": "2026-11-18 14:27"
  }
 }

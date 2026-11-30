@@ -290,15 +290,16 @@ def corrige_prior(p, pi=PI):
     w = pi / (1 - pi); q = p * w / (p * w + (1 - p)); return q
 
 
-def sumario_estudo(st):
+def sumario_estudo(st, param="perda", valores=("ce", "mse")):
+    """Resumo do estudo; por_perda e o Mann-Whitney comparam os dois `valores` do hiperparametro `param`."""
     ok = [t for t in st.trials if t.state.name == "COMPLETE"]
     pr = [t for t in st.trials if t.state.name == "PRUNED"]
     por = {}
-    for l in ("ce", "mse"):
-        v = sorted([t.value for t in ok if t.params["perda"] == l], reverse=True)
+    for l in valores:
+        v = sorted([t.value for t in ok if t.params[param] == l], reverse=True)
         por[l] = dict(n=len(v), melhor=v[0] if v else None, mediana=float(np.median(v)) if v else None,
                       media_top5=float(np.mean(v[:5])) if v else None)
-    a = [t.value for t in ok if t.params["perda"] == "ce"]; b = [t.value for t in ok if t.params["perda"] == "mse"]
+    a = [t.value for t in ok if t.params[param] == valores[0]]; b = [t.value for t in ok if t.params[param] == valores[1]]
     mw = float(mannwhitneyu(a, b).pvalue) if len(a) > 2 and len(b) > 2 else None
     try:
         imp = optuna.importance.get_param_importances(st)
@@ -432,23 +433,94 @@ def resumir_placar(y, divs, p_val, p_treino=None, extra=None):
     return r
 
 
-def medir_placar(X_train, y_train, ajustar_prever, divs=None):
+def _mapear(f, itens, threads):
+    """map na ordem dos itens; com threads > 1, em paralelo. Serve a modelos que soltam o GIL (o scikit-learn, nas arvores)."""
+    if threads <= 1 or len(itens) <= 1:
+        return [f(x) for x in itens]
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(min(threads, len(itens))) as ex:
+        return list(ex.map(f, itens))
+
+
+def _rodar_divisao(ajustar_prever, X_train, y_train, d):
+    return ajustar_prever(X_train.iloc[d["treino"]], y_train.iloc[d["treino"]], X_train.iloc[d["validacao"]],
+                          d["ajuste"], d["parada"], 1000 * d["semente"] + d["dobra"])
+
+
+def medir_placar(X_train, y_train, ajustar_prever, divs=None, threads=1):
     """Mede um modelo qualquer no placar.
 
     ajustar_prever(X_tr, y_tr, X_val, ajuste, parada, semente) -> p_val, ou (p_val, (y_tr_usado, p_tr_usado)).
       X_tr/y_tr chegam crus (sem scaler nem oversampling): o modelo prepara so com eles (ex.: comum.preparar).
-      Qualquer parada (epocas, arvores) usa so X_tr.iloc[parada]; depois o modelo pode retreinar em X_tr inteiro."""
+      Qualquer parada (epocas, arvores) usa so X_tr.iloc[parada]; depois o modelo pode retreinar em X_tr inteiro.
+    threads > 1 roda as divisoes em paralelo; o resultado e o mesmo, desde que ajustar_prever nao dependa da ordem."""
     y = np.asarray(y_train)
     divs = divs or divisoes_placar(y)
     p_val, p_tr = [], []
-    for d in divs:
-        r = ajustar_prever(X_train.iloc[d["treino"]], y_train.iloc[d["treino"]], X_train.iloc[d["validacao"]],
-                           d["ajuste"], d["parada"], 1000 * d["semente"] + d["dobra"])
+    for r in _mapear(lambda d: _rodar_divisao(ajustar_prever, X_train, y_train, d), divs, threads):
         if isinstance(r, tuple):
             p_val.append(r[0]); p_tr.append(r[1])
         else:
             p_val.append(r)
     return resumir_placar(y, divs, p_val, p_tr if p_tr else None)
+
+
+def divisoes_optuna(y):
+    """As 5 dobras oficiais (semente 42, as mesmas de carregar_dobras), com a mesma separacao interna de 20% do placar.
+    Sao diferentes das divisoes do placar (101 a 103): o placar mede de novo a configuracao que a busca escolheu."""
+    return divisoes_placar(y, sementes=(SEMENTE,))
+
+
+def estudo_placar(modelo, n_trials, sugerir, ajustar_prever_de, padrao, X_train, y_train, pasta=RESULTADOS,
+                  timeout=None, callbacks=None, continuar=None, threads=1):
+    """Optuna nas 5 dobras oficiais, com o procedimento do placar em cada dobra (parada so nos 20% internos).
+
+    sugerir(trial) -> hp; ajustar_prever_de(hp) -> ajustar_prever no formato de medir_placar.
+    Mesmo amostrador e mesmo corte de estudo(): TPE com semente 42, MedianPruner(5, 1), a media acumulada e reportada
+    a cada dobra e o corte so acontece depois da segunda. O trial 0 e `padrao`. SQLite em <pasta>/<modelo>.db, retomavel.
+    continuar() -> False encerra antes do proximo trial (limite de horas do Kaggle).
+    threads > 1 roda as dobras de um trial em paralelo, em dois grupos (as duas primeiras, o corte, as tres ultimas):
+    os trials continuam um de cada vez, e os valores reportados e os cortes sao os mesmos da execucao sequencial."""
+    os.makedirs(pasta, exist_ok=True)
+    y = np.asarray(y_train)
+    divs = divisoes_optuna(y)
+    st = optuna.create_study(study_name=modelo, storage=f"sqlite:///{pasta}/{modelo}.db", load_if_exists=True,
+                             direction="maximize", sampler=optuna.samplers.TPESampler(seed=SEMENTE),
+                             pruner=optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=1))
+    if len(st.trials) == 0:
+        st.enqueue_trial(padrao)
+
+    def objetivo_(trial):
+        ajustar_prever = ajustar_prever_de(sugerir(trial))
+        t0, kss = time.time(), []
+
+        def ks_da(d):
+            r = _rodar_divisao(ajustar_prever, X_train, y_train, d)
+            return ks(y[d["validacao"]], np.asarray(r[0] if isinstance(r, tuple) else r, dtype=float))
+
+        grupos = [divs[:2], divs[2:]] if threads > 1 else [[d] for d in divs]
+        for grupo in grupos:
+            for k in _mapear(ks_da, grupo, threads):
+                i = len(kss)
+                kss.append(k)
+                trial.report(float(np.mean(kss)), i)
+                if i == 1 and trial.should_prune():       # depois da segunda dobra
+                    raise optuna.TrialPruned()
+        trial.set_user_attr("ks_dobras", [float(k) for k in kss])
+        trial.set_user_attr("tempo_s", time.time() - t0)
+        return float(np.mean(kss))
+
+    def parar(st_, _t):
+        if continuar is not None and not continuar():
+            st_.stop()
+
+    restantes = n_trials - len([t for t in st.trials if t.state.is_finished()])
+    t0 = time.time()
+    if restantes > 0 and (continuar is None or continuar()):
+        st.optimize(objetivo_, n_trials=restantes, timeout=timeout, callbacks=[*(callbacks or []), parar],
+                    show_progress_bar=False, gc_after_trial=True)
+    st.set_user_attr("tempo_parede_s", st.user_attrs.get("tempo_parede_s", 0) + time.time() - t0)
+    return st
 
 
 def comparar_placar(y, oof_a, oof_b, n_boot=PLACAR_BOOT, semente=0):
@@ -513,6 +585,70 @@ def registrar_placar(pasta, modelo, rotulo, config, medida, y_train, assinatura,
     with open(_arq_placar(pasta), "a", encoding="utf-8") as f:
         f.write(json.dumps(linha) + "\n")
     return linha
+
+
+_CAMPOS_FORA_DA_MEDIDA = {"modelo", "rotulo", "data", "assinatura", "config", "oof", "ks_teste", "auc_teste", "mse_teste",
+                          "ce_teste", "ks_teste_ic95", "data_teste"}
+
+
+def medida_da_linha(pasta, linha):
+    """A medida (formato de medir_placar) de uma linha ja registrada, com a OOF lida do disco."""
+    m = {k: v for k, v in linha.items() if k not in _CAMPOS_FORA_DA_MEDIDA and not k.startswith("vs_")}
+    m["oof"] = _oof_placar(pasta, linha)
+    return m
+
+
+def garantir_placar(pasta, modelo, rotulo, config, medir, y_train, assinatura, contra=None):
+    """registrar_placar so se faltar: com a mesma config e a mesma assinatura, devolve a linha que ja existe.
+    medir() -> medida; so e chamado quando precisa. Devolve (linha, medida)."""
+    chave = json.dumps(config, sort_keys=True, default=str)
+    linha = next((r for r in ler_placar(pasta) if r["modelo"] == modelo and r["rotulo"] == rotulo and r["assinatura"] == assinatura
+                  and json.dumps(r["config"], sort_keys=True, default=str) == chave), None)
+    if linha is not None:
+        return linha, medida_da_linha(pasta, linha)
+    medida = medir()
+    linha = registrar_placar(pasta, modelo, rotulo, config, medida, y_train, assinatura, contra)
+    return json.loads(json.dumps(linha)), medida      # igual a linha lida do disco (tuplas viram listas)
+
+
+def importar_placar(origem, destino, modelos):
+    """Copia as linhas atuais dos `modelos` (e as OOF delas) de um placar para outro. Serve para levar a linha do XGBoost
+    para a pasta de uma execucao no Kaggle (e o vs_xgboost aparecer la) e trazer os resultados de volta para resultados/.
+    Linha ja presente no destino, com a mesma data, nao e copiada de novo. Devolve quantas linhas foram copiadas."""
+    import shutil
+    no_destino = {(r["modelo"], r["rotulo"], r["data"]) for r in ler_placar(destino)}
+    novas = [r for r in ler_placar(origem) if r["modelo"] in modelos and (r["modelo"], r["rotulo"], r["data"]) not in no_destino]
+    if not novas:
+        return 0
+    os.makedirs(os.path.join(destino, "placar_oof"), exist_ok=True)
+    with open(_arq_placar(destino), "a", encoding="utf-8") as f:
+        for r in novas:
+            shutil.copyfile(os.path.join(origem, r["oof"]), os.path.join(destino, r["oof"]))
+            f.write(json.dumps(r) + "\n")
+    return len(novas)
+
+
+def completar_vs_xgboost(pasta, y_train):
+    """Preenche o vs_xgboost que faltar nas linhas dos outros modelos: as medidas antes da linha do xgboost e as trazidas
+    por importar_placar de uma execucao sem ela. A referencia e a mesma de registrar_placar. Devolve quantas linhas mudaram."""
+    linhas = ler_placar(pasta)
+    xg = {}
+    for r in linhas:
+        if r["modelo"] == "xgboost" and (r["rotulo"] == "final" or xg.get(r["assinatura"], {}).get("rotulo") != "final"):
+            xg[r["assinatura"]] = r
+    novas = []
+    for r in linhas:
+        ref = xg.get(r["assinatura"])
+        if r["modelo"] == "xgboost" or ref is None or r.get("vs_xgboost"):
+            continue
+        cmp = comparar_placar(y_train, _oof_placar(pasta, ref), _oof_placar(pasta, r))
+        novas.append(dict(r, vs_xgboost=dict(referencia=["xgboost", ref["rotulo"]], **cmp)))
+    if not novas:
+        return 0
+    with open(_arq_placar(pasta), "a", encoding="utf-8") as f:
+        for r in novas:
+            f.write(json.dumps(r) + "\n")
+    return len(novas)
 
 
 def registrar_teste_placar(pasta, modelo, rotulo, y_teste, p_teste_sementes):
