@@ -1,0 +1,13 @@
+[
+ {
+  "modelo": "xgboost",
+  "adotado_antes": "final",
+  "ks_antes": 0.5471496007141897,
+  "ks_minerado": 0.5469165020082216,
+  "veredito": "empatou",
+  "delta": 0.000773563539567923,
+  "adotado": "final",
+  "ks_teste": 0.5426296297522084,
+  "min": 0.6255755305290223
+ }
+]
