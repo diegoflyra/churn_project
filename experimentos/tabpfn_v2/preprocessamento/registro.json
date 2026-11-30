@@ -89,8 +89,8 @@
   {
    "id": "v4_5dobras_sem_over_sem_scaler_te",
    "parte_de": "v3_sem_scaler",
-   "mudanca": "Adiciona Target Encoding out-of-fold (TE_GRUPOS de comum.py, m=20)",
-   "motivo": "Maior KS OOF global (0.5444) mantendo calibracao excelente (MSE 0.1339, CE 0.4146); Optuna sobre essa base atingiu KS Val 0.5560",
+   "mudanca": "Adiciona Target Encoding out-of-fold (TE_GRUPOS de comum.py, m=20) + recalibracao Fase 3",
+   "motivo": "Fase 3 (A3_B4_AvgBefore_T0.95) atingiu KS Val 5F 0.5568 e Placar 3x5 0.5510 (ep 0.0065); no teste 25%: AUROC 0.8492, MSE 0.1347, CE 0.4114, Recall 0.7966 (thr KS) e F1 0.6308 (thr F1)",
    "altera": {
     "extras": [
      "te_contrato_pag_net",
@@ -101,8 +101,8 @@
    },
    "codigo": "experimentos/tabpfn_v2/tabpfn_v2.ipynb",
    "validacao": {
-    "protocolo": "5 dobras oficiais",
-    "ks": 0.5536,
+    "protocolo": "placar comum 3x5 (sementes 101-103) e 5 dobras oficiais",
+    "ks": 0.5510,
     "delta": 0.0027
    },
    "decisao": "aceita"

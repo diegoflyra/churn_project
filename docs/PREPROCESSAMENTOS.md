@@ -103,5 +103,5 @@ So compare numeros de KS com o mesmo protocolo. O teste nao aparece aqui: ele fi
 | v2_5dobras_sem_over | v0 | Fase 2: remove RandomOverSampler e variaveis agregadas nas 5 dobras oficiais | 0.5507 | +0.0251 | - | - | aceita | 5 dobras oficiais |
 | v3_sem_scaler | v2_5dobras_sem_over | Remove StandardScaler externo mantendo One-Hot Encoding | 0.5509 | +0.0002 | - | - | aceita | 5 dobras oficiais |
 | v3b_cat_nativas | v3_sem_scaler | Substitui One-Hot Encoding por categoricas nativas com categorical_features_indices | 0.5460 | -0.0049 | - | - | rejeitada | 5 dobras oficiais |
-| v4_5dobras_sem_over_sem_scaler_te | v3_sem_scaler | Adiciona Target Encoding out-of-fold (TE_GRUPOS de comum.py, m=20) | 0.5536 | +0.0027 | - | - | aceita | 5 dobras oficiais |
+| v4_5dobras_sem_over_sem_scaler_te | v3_sem_scaler | Adiciona Target Encoding out-of-fold (TE_GRUPOS de comum.py, m=20) + recalibracao Fase 3 | 0.5510 | +0.0027 | - | - | aceita | placar comum 3x5 (sementes 101-103) e 5 dobras oficiais |
 
