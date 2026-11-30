@@ -7,10 +7,10 @@ Gerado por `comum.relatorio_placar`. Regra em `docs/pre-proposta.md` ("Placar co
 | Modelo | Versao | KS placar | ep | KS teste | IC95 teste | AUROC teste | vs trial 0 | vs XGBoost | Motivo |
 |---|---|---|---|---|---|---|---|---|---|
 | ft_transformer | f7_triagem | 0.5573 | 0.0052 | 0.5487 | 0.508 a 0.591 | 0.8493 | ganhou (+0.0133) | empatou (+0.0033) | Maior KS do placar entre as versoes do FT nas fases 1-7 (0.5573); fase 7: o5_top3 com as cinco features da analise de erro (p_cinco). Contra o5_top3 e o5_top1_3redes empata. Exportado para o Hugging Face (5 sementes) |
-| gradient_boosting | final | 0.5457 | 0.0068 | 0.5423 | 0.502 a 0.584 | 0.8459 | empatou (+0.0096) | empatou (-0.0001) | melhor trial do Optuna; nenhuma variante de dados ganhou dele no placar |
-| mitra | final | 0.5519 | 0.0060 | - | - | - | empatou (-0.0005) | empatou (-0.0001) | melhor trial do Optuna; nenhuma variante de dados ganhou dele |
+| gradient_boosting | minerado | 0.5481 | 0.0066 | 0.5382 | 0.498 a 0.580 | 0.8439 | - | empatou (+0.0052) | Experimento do dataset minerado: maior KS do placar entre a configuracao adotada (0.5457) e a mesma com as 8 features minerados (0.5481); veredito pareado: empatou (+0.0054) |
+| mitra | minerado | 0.5519 | 0.0063 | 0.5546 | 0.518 a 0.596 | 0.8523 | - | empatou (+0.0033) | Experimento do dataset minerado: maior KS do placar entre a configuracao adotada (0.5519) e a mesma com as 8 features minerados (0.5519); veredito pareado: empatou (+0.0035) |
 | mlp | m7_triagem | 0.5536 | 0.0051 | 0.5414 | 0.505 a 0.585 | 0.8485 | ganhou (+0.0171) | empatou (+0.0050) | Maior KS do placar entre as 61 versoes das fases 1-7 (0.5536); fase 7: o MLP adotado na fase 6 (s6_rmsprop_ks_p50) com as cinco features da analise de erro do FT (p_cinco). Contra s6_rmsprop_ks_p50 empata (-0.0007 no veredito pareado); ganha do trial 0 (+0.0171) |
-| xgboost | final | 0.5471 | 0.0067 | 0.5426 | 0.502 a 0.584 | 0.8462 | ganhou (+0.0200) | - | melhor trial do Optuna; nenhuma variante de dados ganhou dele no placar |
+| xgboost | final | 0.5471 | 0.0067 | 0.5426 | 0.502 a 0.584 | 0.8462 | ganhou (+0.0200) | - | Experimento do dataset minerado: maior KS do placar entre a configuracao adotada (0.5471) e a mesma com as 8 features minerados (0.5469); veredito pareado: empatou (+0.0008) |
 
 ## ft_transformer: todas as versoes (maior KS do placar primeiro)
 
@@ -85,24 +85,26 @@ Gerado por `comum.relatorio_placar`. Regra em `docs/pre-proposta.md` ("Placar co
 
 ## gradient_boosting: todas as versoes (maior KS do placar primeiro)
 
-| Versao | KS placar | ep | KS OOF | AUROC OOF | MSE treino | MSE val | vs trial 0 | vs_optuna | KS teste |
-|---|---|---|---|---|---|---|---|---|---|
-| sem_over | 0.5496 | 0.0075 | 0.5426 | 0.8474 | 0.1324 | 0.1343 | ganhou (+0.0133) | empatou (+0.0037) | - |
-| tres_features | 0.5488 | 0.0064 | 0.5414 | 0.8460 | 0.1554 | 0.1630 | empatou (+0.0121) | empatou (+0.0025) | - |
-| optuna | 0.5457 | 0.0068 | 0.5389 | 0.8469 | 0.1558 | 0.1641 | empatou (+0.0096) | - | - |
-| final **(adotado)** | 0.5457 | 0.0068 | 0.5389 | 0.8469 | 0.1558 | 0.1641 | empatou (+0.0096) | - | 0.5423 |
-| trial0 | 0.5346 | 0.0065 | 0.5293 | 0.8439 | 0.1324 | 0.1595 | - | - | - |
+| Versao | KS placar | ep | KS OOF | AUROC OOF | MSE treino | MSE val | vs trial 0 | vs_adotado | vs_optuna | KS teste |
+|---|---|---|---|---|---|---|---|---|---|---|
+| sem_over | 0.5496 | 0.0075 | 0.5426 | 0.8474 | 0.1324 | 0.1343 | ganhou (+0.0133) | - | empatou (+0.0037) | - |
+| tres_features | 0.5488 | 0.0064 | 0.5414 | 0.8460 | 0.1554 | 0.1630 | empatou (+0.0121) | - | empatou (+0.0025) | - |
+| minerado **(adotado)** | 0.5481 | 0.0066 | 0.5443 | 0.8463 | 0.1548 | 0.1621 | - | empatou (+0.0054) | - | 0.5382 |
+| optuna | 0.5457 | 0.0068 | 0.5389 | 0.8469 | 0.1558 | 0.1641 | empatou (+0.0096) | - | - | - |
+| final | 0.5457 | 0.0068 | 0.5389 | 0.8469 | 0.1558 | 0.1641 | empatou (+0.0096) | - | - | 0.5423 |
+| trial0 | 0.5346 | 0.0065 | 0.5293 | 0.8439 | 0.1324 | 0.1595 | - | - | - | - |
 
 ## mitra: todas as versoes (maior KS do placar primeiro)
 
-| Versao | KS placar | ep | KS OOF | AUROC OOF | MSE treino | MSE val | vs trial 0 | vs_optuna | vs_trial0_float32 | KS teste |
-|---|---|---|---|---|---|---|---|---|---|---|
-| tres_features | 0.5531 | 0.0060 | 0.5360 | 0.8485 | - | 0.1376 | empatou (-0.0034) | empatou (-0.0029) | - | - |
-| optuna | 0.5519 | 0.0060 | 0.5389 | 0.8478 | - | 0.1377 | empatou (-0.0005) | - | - | - |
-| final **(adotado)** | 0.5519 | 0.0060 | 0.5389 | 0.8478 | - | 0.1377 | empatou (-0.0005) | - | - | - |
-| trial0_float32 | 0.5514 | 0.0066 | 0.5401 | 0.8505 | - | 0.1572 | - | - | - | - |
-| trial0_float16 | 0.5505 | 0.0066 | 0.5394 | 0.8505 | - | 0.1572 | - | - | empatou (-0.0007) | - |
-| com_over | 0.5505 | 0.0061 | 0.5355 | 0.8464 | - | 0.1489 | empatou (-0.0039) | empatou (-0.0034) | - | - |
+| Versao | KS placar | ep | KS OOF | AUROC OOF | MSE treino | MSE val | vs trial 0 | vs_adotado | vs_optuna | vs_trial0_float32 | KS teste |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| tres_features | 0.5531 | 0.0060 | 0.5360 | 0.8485 | - | 0.1376 | empatou (-0.0034) | - | empatou (-0.0029) | - | - |
+| minerado **(adotado)** | 0.5519 | 0.0063 | 0.5424 | 0.8486 | - | 0.1356 | - | empatou (+0.0035) | - | - | 0.5546 |
+| optuna | 0.5519 | 0.0060 | 0.5389 | 0.8478 | - | 0.1377 | empatou (-0.0005) | - | - | - | - |
+| final | 0.5519 | 0.0060 | 0.5389 | 0.8478 | - | 0.1377 | empatou (-0.0005) | - | - | - | - |
+| trial0_float32 | 0.5514 | 0.0066 | 0.5401 | 0.8505 | - | 0.1572 | - | - | - | - | - |
+| trial0_float16 | 0.5505 | 0.0066 | 0.5394 | 0.8505 | - | 0.1572 | - | - | - | empatou (-0.0007) | - |
+| com_over | 0.5505 | 0.0061 | 0.5355 | 0.8464 | - | 0.1489 | empatou (-0.0039) | - | empatou (-0.0034) | - | - |
 
 ## mlp: todas as versoes (maior KS do placar primeiro)
 
@@ -172,12 +174,13 @@ Gerado por `comum.relatorio_placar`. Regra em `docs/pre-proposta.md` ("Placar co
 
 ## xgboost: todas as versoes (maior KS do placar primeiro)
 
-| Versao | KS placar | ep | KS OOF | AUROC OOF | MSE treino | MSE val | vs trial 0 | vs_optuna | KS teste |
-|---|---|---|---|---|---|---|---|---|---|
-| tres_features | 0.5497 | 0.0061 | 0.5397 | 0.8454 | 0.1567 | 0.1639 | ganhou (+0.0207) | empatou (+0.0007) | - |
-| sem_over | 0.5489 | 0.0066 | 0.5396 | 0.8485 | 0.1316 | 0.1338 | ganhou (+0.0206) | empatou (+0.0006) | - |
-| optuna | 0.5471 | 0.0067 | 0.5390 | 0.8471 | 0.1561 | 0.1640 | ganhou (+0.0200) | - | - |
-| final **(adotado)** | 0.5471 | 0.0067 | 0.5390 | 0.8471 | 0.1561 | 0.1640 | ganhou (+0.0200) | - | 0.5426 |
-| trial0 | 0.5157 | 0.0057 | 0.5190 | 0.8390 | 0.0973 | 0.1550 | - | - | - |
+| Versao | KS placar | ep | KS OOF | AUROC OOF | MSE treino | MSE val | vs trial 0 | vs_adotado | vs_optuna | KS teste |
+|---|---|---|---|---|---|---|---|---|---|---|
+| tres_features | 0.5497 | 0.0061 | 0.5397 | 0.8454 | 0.1567 | 0.1639 | ganhou (+0.0207) | - | empatou (+0.0007) | - |
+| sem_over | 0.5489 | 0.0066 | 0.5396 | 0.8485 | 0.1316 | 0.1338 | ganhou (+0.0206) | - | empatou (+0.0006) | - |
+| optuna | 0.5471 | 0.0067 | 0.5390 | 0.8471 | 0.1561 | 0.1640 | ganhou (+0.0200) | - | - | - |
+| final **(adotado)** | 0.5471 | 0.0067 | 0.5390 | 0.8471 | 0.1561 | 0.1640 | ganhou (+0.0200) | - | - | 0.5426 |
+| minerado | 0.5469 | 0.0062 | 0.5398 | 0.8459 | 0.1559 | 0.1629 | - | empatou (+0.0008) | - | - |
+| trial0 | 0.5157 | 0.0057 | 0.5190 | 0.8390 | 0.0973 | 0.1550 | - | - | - | - |
 
 Diferencas de KS menores que uns 0,01 ficam dentro do ruido do placar: veja o veredito antes de dizer que algo melhorou.

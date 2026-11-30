@@ -8,9 +8,9 @@ As regras estao em `docs/estrutura_preprocessamento.md`.
 | Modelo | Versao | Validacao | Variaveis criadas | Scaler | Oversampling | Extras | Assinatura do teste |
 |---|---|---|---|---|---|---|---|
 | ft_transformer | v0 | placar comum 3x5 (sementes 101-103), parada em 20% internos | sim | sim | sim | - | e90ba6fab761f037 |
-| gradient_boosting | v0 | 5 dobras oficiais | sim | sim | sim | - | e90ba6fab761f037 |
+| gradient_boosting | p_minerado | 5 dobras oficiais | sim | sim | sim | tenure_1, cliente_novo, delta_preco, cobranca_razao, antigo, caro_sem_backup, fibra_sem_protecao, atrito_pagamento | e90ba6fab761f037 |
 | kan | v0 | 5 dobras oficiais | sim | sim | sim | - | e90ba6fab761f037 |
-| mitra | p_sem_over | 5 dobras oficiais | sim | sim | nao | - | e90ba6fab761f037 |
+| mitra | p_minerado | 5 dobras oficiais | sim | sim | nao | tenure_1, cliente_novo, delta_preco, cobranca_razao, antigo, caro_sem_backup, fibra_sem_protecao, atrito_pagamento | e90ba6fab761f037 |
 | mlp | f4_tenure_1 | 5 dobras oficiais | sim | sim | sim | cliente_novo, delta_preco, tenure_1 | e90ba6fab761f037 |
 | stab | v0 | 5 dobras oficiais | sim | sim | sim | - | e90ba6fab761f037 |
 | tabkan | v0 | 5 dobras oficiais | sim | sim | sim | - | e90ba6fab761f037 |
@@ -35,6 +35,7 @@ So compare numeros de KS com o mesmo protocolo. O teste nao aparece aqui: ele fi
 | v0 | - | Pre-processamento base do grupo | 0.5457 | - | - | - | base | placar comum 3x5 (sementes 101-103), parada em 20% internos |
 | p_sem_over | v0 | Remove o oversampling | 0.5496 | +0.0037 | empatou vs optuna | - | rejeitada | placar comum 3x5 (sementes 101-103), parada em 20% internos |
 | p_tres_features | v0 | Adiciona cliente_novo, delta_preco e tenure_1 | 0.5488 | +0.0025 | empatou vs optuna | - | rejeitada | placar comum 3x5 (sementes 101-103), parada em 20% internos |
+| p_minerado | v0 | Adiciona as 8 features do dataset minerado | 0.5481 | +0.0054 | empatou vs adotado | - | aceita | placar comum 3x5 (sementes 101-103), parada em 20% internos |
 
 ### kan
 
@@ -49,6 +50,7 @@ So compare numeros de KS com o mesmo protocolo. O teste nao aparece aqui: ele fi
 | v0 | - | Pre-processamento base do grupo | 0.5505 | - | - | - | base | placar comum 3x5 (sementes 101-103), parada em 20% internos |
 | p_sem_over | v0 | Remove o oversampling | 0.5519 | +0.0034 | empatou vs com_over | - | aceita | placar comum 3x5 (sementes 101-103), parada em 20% internos |
 | p_tres_features | p_sem_over | Adiciona cliente_novo, delta_preco e tenure_1 | 0.5531 | -0.0029 | empatou vs optuna | - | rejeitada | placar comum 3x5 (sementes 101-103), parada em 20% internos |
+| p_minerado | p_sem_over | Adiciona as 8 features do dataset minerado | 0.5519 | +0.0035 | empatou vs adotado | - | aceita | placar comum 3x5 (sementes 101-103), parada em 20% internos |
 
 ### mlp
 
@@ -117,4 +119,5 @@ So compare numeros de KS com o mesmo protocolo. O teste nao aparece aqui: ele fi
 | v0 | - | Pre-processamento base do grupo | 0.5471 | - | - | - | base | placar comum 3x5 (sementes 101-103), parada em 20% internos |
 | p_sem_over | v0 | Remove o oversampling | 0.5489 | +0.0006 | empatou vs optuna | - | rejeitada | placar comum 3x5 (sementes 101-103), parada em 20% internos |
 | p_tres_features | v0 | Adiciona cliente_novo, delta_preco e tenure_1 | 0.5497 | +0.0007 | empatou vs optuna | - | rejeitada | placar comum 3x5 (sementes 101-103), parada em 20% internos |
+| p_minerado | v0 | Adiciona as 8 features do dataset minerado | 0.5469 | +0.0008 | empatou vs adotado | - | rejeitada | placar comum 3x5 (sementes 101-103), parada em 20% internos |
 

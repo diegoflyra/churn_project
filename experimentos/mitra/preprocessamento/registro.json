@@ -1,7 +1,7 @@
 {
  "modelo": "mitra",
  "responsavel": "Rafael",
- "atual": "p_sem_over",
+ "atual": "p_minerado",
  "assinatura_teste": "e90ba6fab761f037",
  "versoes": [
   {
@@ -82,6 +82,41 @@
     "rotulo_placar": "tres_features"
    },
    "evidencia": "resultados/placar.jsonl"
+  },
+  {
+   "id": "p_minerado",
+   "parte_de": "p_sem_over",
+   "mudanca": "Adiciona as 8 features do dataset minerado",
+   "motivo": "experimentos/minerado: features da analise de erro do MLP (fase 4) e do FT-Transformer (fase 7); adocao pela regra do grupo, maior KS do placar",
+   "altera": {
+    "extras": [
+     "tenure_1",
+     "cliente_novo",
+     "delta_preco",
+     "cobranca_razao",
+     "antigo",
+     "caro_sem_backup",
+     "fibra_sem_protecao",
+     "atrito_pagamento"
+    ]
+   },
+   "codigo": "experimentos/minerado/minerado_arvores_mitra.ipynb",
+   "decisao": "aceita",
+   "validacao": {
+    "protocolo": "placar comum 3x5 (sementes 101-103), parada em 20% internos",
+    "ks": 0.5518920784001313,
+    "ep": 0.006339902264023727,
+    "delta": 0.003470373692957107,
+    "ganhou": "empatou vs adotado",
+    "ic95": [
+     -0.005453975785393856,
+     0.011301773482983495
+    ],
+    "mse_val": 0.1356417864627462,
+    "regua": null,
+    "rotulo_placar": "minerado"
+   },
+   "evidencia": "resultados/placar.jsonl e resultados/minerado/minerado-arvores-mitra-20261130-0838"
   }
  ]
 }

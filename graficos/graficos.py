@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import roc_curve, precision_recall_curve, auc
 
 # ----------------------------- Estilo comum ----------------------------------
-ORDEM_MODELOS = ["mlp", "stab", "tabpfn", "kan", "tabkan", "mitra", "gradient_boosting"]
+ORDEM_MODELOS = ["mlp", "stab", "tabpfn", "kan", "tabkan", "mitra", "xgboost", "gradient_boosting", "ft_transformer"]
 NOMES_BONITOS = {
     "mlp": "MLP",
     "stab": "STab",
@@ -26,7 +26,9 @@ NOMES_BONITOS = {
     "kan": "KAN 2.0",
     "tabkan": "TabKAN",
     "mitra": "Mitra v2",
+    "xgboost": "XGBoost",
     "gradient_boosting": "Gradient Boosting",
+    "ft_transformer": "FT-Transformer",
 }
 
 # Paleta consistente: cada modelo tem a mesma cor em todos os gráficos.
@@ -74,15 +76,21 @@ TRILHAS_POR_MODELO = {
         "perda_dados":   ["loss"],
     },
     "mitra": {
-        "arquitetura":   ["n_estimators", "espelho"],
-        "otimizacao":    ["fine_tuning", "lr", "passos"],
-        "regularizacao": ["embaralhar_cols", "embaralhar_classes"],
-        "perda_dados":   ["oversampling"],
+        "arquitetura":   ["n_estimators", "random_mirror_x"],
+        "otimizacao":    ["fine_tune", "lr", "passos"],
+        "regularizacao": ["shuffle_features", "shuffle_classes"],
+        "perda_dados":   ["over"],
     },
-    "gradient_boosting": {
+    "xgboost": {
         "arquitetura":   ["max_depth", "min_child_weight"],
         "otimizacao":    ["learning_rate", "subsample"],
-        "regularizacao": ["colsample_bytree", "reg_lambda", "gamma"],
+        "regularizacao": ["colsample_bytree", "reg_lambda", "reg_alpha", "gamma"],
+        "perda_dados":   ["perda"],
+    },
+    "gradient_boosting": {
+        "arquitetura":   ["max_depth", "min_samples_leaf"],
+        "otimizacao":    ["learning_rate", "subsample"],
+        "regularizacao": ["max_features", "min_impurity_decrease"],
         "perda_dados":   ["loss"],
     },
 }
@@ -139,7 +147,7 @@ def plot_roc_overlay(resultados, ax=None):
                 label=f"{NOMES_BONITOS.get(m, m)} (KS={c['ks'].max():.3f})")
     ax.plot([0, 1], [0, 1], "--", color="gray", lw=0.8)
     ax.set_xlabel("FPR"); ax.set_ylabel("TPR")
-    ax.set_title("ROC — sete modelos sobrepostos")
+    ax.set_title("ROC: modelos sobrepostos")
     ax.legend(fontsize=8, loc="lower right")
     ax.grid(alpha=0.2)
     return ax.figure, ax
@@ -155,7 +163,7 @@ def plot_pr_overlay(resultados, ax=None):
         ax.plot(r, p, color=CORES_MODELO.get(m),
                 label=f"{NOMES_BONITOS.get(m, m)} (AP={ap:.3f})")
     ax.set_xlabel("Recall"); ax.set_ylabel("Precision")
-    ax.set_title("Precision-Recall — sete modelos sobrepostos")
+    ax.set_title("Precision-Recall: modelos sobrepostos")
     ax.legend(fontsize=8, loc="lower left")
     ax.grid(alpha=0.2)
     return ax.figure, ax
@@ -170,7 +178,7 @@ def plot_ks_overlay(resultados, ax=None):
                 label=f"{NOMES_BONITOS.get(m, m)} (KS={c['ks'].max():.3f})")
     ax.axhline(0, color="gray", lw=0.5)
     ax.set_xlabel("Limiar"); ax.set_ylabel("TPR − FPR")
-    ax.set_title("Curva KS — sete modelos sobrepostos")
+    ax.set_title("Curva KS: modelos sobrepostos")
     ax.legend(fontsize=8, loc="best")
     ax.grid(alpha=0.2)
     return ax.figure, ax
@@ -238,7 +246,7 @@ def plot_importancias(resultados, modelo, ax=None):
     ax.set_yticks(np.arange(len(pares)))
     ax.set_yticklabels(labels, fontsize=9)
     ax.set_xlabel("Importância (Optuna)")
-    ax.set_title(f"Importâncias por frente — {NOMES_BONITOS.get(modelo, modelo)}")
+    ax.set_title(f"Importâncias por frente: {NOMES_BONITOS.get(modelo, modelo)}")
     ax.grid(alpha=0.2, axis="x")
     # legenda das trilhas presentes
     presentes = sorted({t for _, _, t in pares})
@@ -263,7 +271,7 @@ def plot_importancias_painel(resultados):
         plot_importancias(resultados, m, ax=axes[i])
     for j in range(len(modelos), len(axes)):
         axes[j].set_axis_off()
-    fig.suptitle("Importâncias agrupadas pelas quatro frentes — sete modelos",
+    fig.suptitle("Importâncias agrupadas pelas quatro frentes",
                  fontsize=12, y=1.01)
     fig.tight_layout()
     return fig, axes

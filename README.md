@@ -8,6 +8,8 @@ O pré-processamento base está no notebook `if702-preprocessamento.ipynb`, e ca
 
 ```
 ├── comum.py        dados, dobras, métricas, estudo Optuna, avaliação final e placar comum
+├── comparacao/     comparacao.ipynb e comparacao.py: os nove modelos no teste, na versão adotada de cada um
+├── graficos/       graficos.py: os gráficos padronizados que a comparação usa
 ├── docs/           pre-proposta, estrutura do pré-processamento, guia de dados e comparação dos pré-processamentos
 ├── resultados/
 │   ├── <modelo>.json   entregável: um por modelo, no formato comum (mlp.json, stab.json, tabkan.json, ...)
@@ -52,6 +54,18 @@ O k-fold é feito antes do `StandardScaler` e do `RandomOverSampler`. Em cada do
 Balancear e padronizar o treino inteiro antes do k-fold espalharia as cópias de um mesmo cliente entre o treino e a validação da dobra, e a métrica subiria sem refletir clientes novos.
 
 A lista `folds` guarda, para cada dobra, `(X_fold_train, y_fold_train, X_fold_val, y_fold_val)`. O teste fica sem escala e sem balanceamento; `preparar(X_train, y_train, X_test)` gera o treino final e o teste padronizado quando for a hora de usá-lo.
+
+## Comparação final
+
+`comparacao/comparacao.ipynb` mede no teste a versão que cada modelo adotou pelo placar e gera a tabela (`comparacao/tabela_teste.csv`) e as figuras (`comparacao/figuras/`).
+A tabela traz KS com IC95, AUROC, área sob a curva precision-recall, precision, recall e F1 no limiar de cada modelo (com IC95), precisão com recall de 0,80, MSE, entropia cruzada e a matriz de confusão.
+O limiar de cada modelo vem da OOF do placar dele, e as métricas são refeitas a partir das previsões e conferidas contra as gravadas.
+As fontes de cada modelo estão em `comparacao.FONTES`.
+
+```
+python -m nbconvert --to notebook --execute --inplace comparacao/comparacao.ipynb
+python comparacao/comparacao.py    # regrava resultados/xgboost.json, gradient_boosting.json e mitra.json
+```
 
 ## Como rodar
 
