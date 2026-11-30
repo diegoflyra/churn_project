@@ -9,5 +9,16 @@
   "adotado": "final",
   "ks_teste": 0.5426296297522084,
   "min": 0.6255755305290223
+ },
+ {
+  "modelo": "gradient_boosting",
+  "adotado_antes": "final",
+  "ks_antes": 0.5457250037998101,
+  "ks_minerado": 0.5481013702028488,
+  "veredito": "empatou",
+  "delta": 0.005358692295248324,
+  "adotado": "minerado",
+  "ks_teste": 0.538217899115999,
+  "min": 2.8770278771718343
  }
 ]
